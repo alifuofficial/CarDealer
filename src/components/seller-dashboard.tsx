@@ -1,18 +1,21 @@
 "use client";
 
 import React from "react";
-import { 
-  Users, 
-  FileText, 
-  CheckCircle2, 
-  TrendingUp, 
+import {
+  Users,
+  FileText,
+  CheckCircle2,
+  TrendingUp,
   ArrowRight,
   Clock,
   Car,
   ShieldCheck,
   PlusCircle,
-  AlertCircle
+  AlertCircle,
+  UserPlus,
 } from "lucide-react";
+import { useSession } from "next-auth/react";
+import { NewCustomerDialog } from "@/app/(dashboard)/customers/new-customer-dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
@@ -29,17 +32,35 @@ interface SellerDashboardProps {
 }
 
 export function SellerDashboard({ stats }: SellerDashboardProps) {
+  const { data: session } = useSession();
+  const canCreateCustomer = (session?.user as any)?.canCreateCustomer !== false;
+
   return (
     <div className="space-y-6">
       {/* Header Area */}
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-black text-slate-900 tracking-tight uppercase">Sales Console</h1>
-        <div className="flex items-center gap-2">
-          <Badge className="bg-blue-50 text-blue-700 hover:bg-blue-50 border-blue-100 px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-widest">
-            Seller Performance
-          </Badge>
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Real-time stats</span>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight uppercase">Sales Console</h1>
+          <div className="flex items-center gap-2">
+            <Badge className="bg-blue-50 text-blue-700 hover:bg-blue-50 border-blue-100 px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-widest">
+              Seller Performance
+            </Badge>
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Real-time stats</span>
+          </div>
         </div>
+        {canCreateCustomer && (
+          <NewCustomerDialog
+            trigger={
+              <button
+                type="button"
+                className="inline-flex h-10 w-fit items-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-black uppercase tracking-wider text-white shadow-sm shadow-blue-200 transition-all hover:bg-blue-700 active:scale-[0.98]"
+              >
+                <UserPlus className="h-4 w-4" />
+                Add Customer
+              </button>
+            }
+          />
+        )}
       </div>
 
       {/* KPI Grid */}
@@ -147,12 +168,26 @@ export function SellerDashboard({ stats }: SellerDashboardProps) {
           <div className="bg-slate-900 rounded-3xl p-6 text-white shadow-xl shadow-slate-200 relative overflow-hidden group">
             <div className="absolute -right-4 -top-4 h-24 w-24 bg-blue-500/20 rounded-full blur-2xl group-hover:bg-blue-500/30 transition-colors" />
             <h3 className="text-lg font-black tracking-tight mb-1">New Sale?</h3>
-            <p className="text-slate-400 text-xs mb-6 leading-relaxed font-medium">Issue a proforma to reserve a unit for your customer immediately.</p>
-            <Link href="/proformas">
-              <button className="w-full bg-white text-slate-900 h-11 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-slate-100 transition-all active:scale-95 shadow-lg shadow-white/5 flex items-center justify-center gap-2">
-                <PlusCircle className="h-4 w-4" /> Create Proforma
-              </button>
-            </Link>
+            <p className="text-slate-400 text-xs mb-6 leading-relaxed font-medium">Issue a proforma to reserve a unit or quickly onboard a new customer lead.</p>
+            <div className="space-y-2.5">
+              <Link href="/proformas" className="block">
+                <button className="w-full bg-white text-slate-900 h-11 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-slate-100 transition-all active:scale-95 shadow-lg shadow-white/5 flex items-center justify-center gap-2">
+                  <PlusCircle className="h-4 w-4" /> Create Proforma
+                </button>
+              </Link>
+              {canCreateCustomer && (
+                <NewCustomerDialog
+                  trigger={
+                    <button
+                      type="button"
+                      className="w-full bg-blue-600 text-white h-10 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-blue-500 transition-all active:scale-95 flex items-center justify-center gap-2"
+                    >
+                      <UserPlus className="h-4 w-4" /> Add Customer
+                    </button>
+                  }
+                />
+              )}
+            </div>
           </div>
 
           <div className="bg-white border rounded-3xl p-6 space-y-4 shadow-sm">
