@@ -1,4 +1,7 @@
 import { prisma } from "@/lib/prisma";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { redirect } from "next/navigation";
 import {
   Table,
   TableBody,
@@ -100,6 +103,11 @@ export default async function CarsPage({
 }: {
   searchParams: Promise<{ q?: string; page?: string; status?: string }>;
 }) {
+  const session = await getServerSession(authOptions);
+  if (!session || (session.user as any).role !== "ADMIN") {
+    redirect("/dashboard");
+  }
+
   const { q: search = "", page: pageStr = "1", status = "all" } = await searchParams;
   const page = parseInt(pageStr) || 1;
   const [{ cars, total, totalPages, counts }, models] = await Promise.all([

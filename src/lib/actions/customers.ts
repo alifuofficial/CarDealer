@@ -126,8 +126,8 @@ export async function getAllCustomers(search?: string) {
   const where = search
     ? {
         OR: [
-          { name: { contains: search, mode: "insensitive" as const } },
-          { phone: { contains: search, mode: "insensitive" as const } },
+          { name: { contains: search } },
+          { phone: { contains: search } },
         ],
       }
     : {};

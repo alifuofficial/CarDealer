@@ -1,6 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { createUser } from "@/lib/actions/users";
 import { UserActions } from "./user-actions";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { redirect } from "next/navigation";
 export const dynamic = "force-dynamic";
 import {
   Table,
@@ -41,6 +44,11 @@ async function getUsers() {
 }
 
 export default async function UsersPage() {
+  const session = await getServerSession(authOptions);
+  if (!session || (session.user as any).role !== "ADMIN") {
+    redirect("/dashboard");
+  }
+
   const users = await getUsers();
 
   return (

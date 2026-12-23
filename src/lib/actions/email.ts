@@ -58,32 +58,3 @@ export async function testSmtpConnection(formData: FormData) {
     throw new Error(`SMTP Test Failed: ${error.message}`);
   }
 }
-
-export async function sendEmail({ to, subject, text, html }: { to: string, subject: string, text: string, html?: string }) {
-  const config = await prisma.organization.findUnique({
-    where: { id: "singleton" },
-  });
-
-  if (!config || !config.isEmailEnabled || !config.smtpHost) {
-    console.warn("Email service is disabled or not configured.");
-    return null;
-  }
-
-  const transporter = nodemailer.createTransport({
-    host: config.smtpHost,
-    port: config.smtpPort,
-    secure: config.smtpPort === 465,
-    auth: {
-      user: config.smtpUser,
-      pass: config.smtpPassword,
-    },
-  });
-
-  return await transporter.sendMail({
-    from: `"${config.smtpFromName}" <${config.smtpFromEmail}>`,
-    to,
-    subject,
-    text,
-    html,
-  });
-}

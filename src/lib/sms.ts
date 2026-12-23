@@ -1,5 +1,5 @@
 import { prisma } from "./prisma";
-import { getOrganizationSecure } from "./actions/organization";
+import { getOrganizationSecure } from "./server/organization";
 
 /**
  * Sends an SMS using SMSEthiopia.et API

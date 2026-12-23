@@ -1,8 +1,16 @@
 import { prisma } from "@/lib/prisma";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import { PaymentReviewClient } from "./review-client";
 
 export default async function PaymentReviewPage(props: { params: Promise<{ id: string }> }) {
+  const session = await getServerSession(authOptions);
+  const role = (session?.user as any)?.role;
+  if (!session || (role !== "ADMIN" && role !== "ACCOUNTANT")) {
+    redirect("/dashboard");
+  }
+
   const { id } = await props.params;
 
   const [rawProformas, companyAccounts] = await Promise.all([

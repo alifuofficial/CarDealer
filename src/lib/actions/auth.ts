@@ -1,32 +1,63 @@
 "use server";
 
+import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { sendSMS } from "@/lib/sms";
-import { sendEmail } from "@/lib/actions/email";
+import { sendEmail } from "@/lib/server/email";
 import bcrypt from "bcryptjs";
 
+const GENERIC_OTP_MESSAGE = "If an account exists, an OTP has been sent.";
+
 export async function requestOtp(identifier: string) {
+  const trimmedIdentifier = identifier.trim();
+  if (!trimmedIdentifier) {
+    return { success: true, message: GENERIC_OTP_MESSAGE };
+  }
+
   // identifier can be email or phone
   const user = await prisma.user.findFirst({
     where: {
       OR: [
-        { email: identifier },
-        { phone: identifier },
+        { email: trimmedIdentifier },
+        { phone: trimmedIdentifier },
       ],
     },
   });
 
   if (!user) {
-    // We don't reveal if user exists for security, but we return a success-like message
-    return { success: true, message: "If an account exists, an OTP has been sent." };
+    // Do not reveal whether the user exists
+    return { success: true, message: GENERIC_OTP_MESSAGE };
   }
 
-  // Generate 6-digit OTP
-  const code = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes expiry
+  const now = new Date();
+
+  // Delete expired OTPs for this user
+  await prisma.otp.deleteMany({
+    where: {
+      userId: user.id,
+      expiresAt: { lte: now },
+    },
+  });
+
+  // Simple 60-second cooldown to prevent OTP spam
+  const recentOtp = await prisma.otp.findFirst({
+    where: {
+      userId: user.id,
+      createdAt: { gt: new Date(now.getTime() - 60 * 1000) },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  if (recentOtp) {
+    return { success: true, message: GENERIC_OTP_MESSAGE };
+  }
+
+  // Generate cryptographically secure 6-digit OTP
+  const code = crypto.randomInt(100000, 1000000).toString();
+  const expiresAt = new Date(now.getTime() + 10 * 60 * 1000); // 10 minutes expiry
 
   // Determine type
-  const type = identifier.includes("@") ? "EMAIL" : "SMS";
+  const type = trimmedIdentifier.includes("@") ? "EMAIL" : "SMS";
 
   // Store OTP
   await prisma.otp.create({
@@ -62,36 +93,63 @@ export async function requestOtp(identifier: string) {
     }
   }
 
-  return { success: true, userId: user.id, type };
+  return { success: true, message: GENERIC_OTP_MESSAGE };
 }
 
-export async function verifyOtpAndResetPassword(userId: string, code: string, newPassword: string) {
-  const otp = await prisma.otp.findFirst({
+export async function verifyOtpAndResetPassword(
+  identifier: string,
+  code: string,
+  newPassword: string
+) {
+  const trimmedIdentifier = identifier.trim();
+  const trimmedCode = code.trim();
+
+  if (!trimmedIdentifier || !trimmedCode) {
+    throw new Error("Invalid or expired OTP");
+  }
+
+  if (!newPassword || newPassword.length < 6) {
+    throw new Error("Password must be at least 6 characters");
+  }
+
+  const user = await prisma.user.findFirst({
     where: {
-      userId,
-      code,
+      OR: [
+        { email: trimmedIdentifier },
+        { phone: trimmedIdentifier },
+      ],
+    },
+  });
+
+  if (!user) {
+    throw new Error("Invalid or expired OTP");
+  }
+
+  const latestOtp = await prisma.otp.findFirst({
+    where: {
+      userId: user.id,
       expiresAt: { gt: new Date() },
     },
     orderBy: { createdAt: "desc" },
   });
 
-  if (!otp) {
+  if (!latestOtp || latestOtp.code !== trimmedCode) {
     throw new Error("Invalid or expired OTP");
   }
 
   // Hash new password
   const hashedPassword = await bcrypt.hash(newPassword, 10);
 
-  // Update user
-  await prisma.user.update({
-    where: { id: userId },
-    data: { password: hashedPassword },
-  });
-
-  // Delete all OTPs for this user
-  await prisma.otp.deleteMany({
-    where: { userId },
-  });
+  // Update user and clear all OTPs atomically
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: user.id },
+      data: { password: hashedPassword },
+    }),
+    prisma.otp.deleteMany({
+      where: { userId: user.id },
+    }),
+  ]);
 
   return { success: true };
 }

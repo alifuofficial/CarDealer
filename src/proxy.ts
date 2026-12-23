@@ -8,11 +8,16 @@ import { NextResponse } from "next/server";
 export default withAuth(
   function middleware(req) {
     const token = req.nextauth.token;
-    const isSettingsPage = req.nextUrl.pathname.startsWith("/settings");
-    const isAdmin = token?.role === "ADMIN";
+    const pathname = req.nextUrl.pathname;
+    const role = token?.role as string | undefined;
 
-    // Enforce ADMIN role for settings pages
-    if (isSettingsPage && !isAdmin) {
+    const isAdminOnly =
+      pathname.startsWith("/users") ||
+      pathname.startsWith("/cars") ||
+      pathname.startsWith("/notify");
+
+    // Enforce ADMIN role for admin-only sections
+    if (isAdminOnly && role !== "ADMIN") {
       return NextResponse.redirect(new URL("/dashboard", req.url));
     }
 
@@ -32,11 +37,13 @@ export const config = {
   matcher: [
     "/dashboard/:path*",
     "/customers/:path*",
-    "/proformas/:path*",
+    "/proformas",
+    "/proformas/((?!verify).*)",
     "/reports/:path*",
     "/settings/:path*",
     "/cars/:path*",
     "/users/:path*",
-    "/api/((?!auth).*)", // Protect all API routes except auth
+    "/notify/:path*",
+    "/api/((?!auth|uploads).*)",
   ],
 };

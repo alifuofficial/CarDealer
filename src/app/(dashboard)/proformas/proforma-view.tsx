@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { useReactToPrint } from "react-to-print";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,11 @@ interface ProformaViewProps {
 
 export function ProformaView({ proforma, organization, companyAccounts }: ProformaViewProps) {
   const componentRef = useRef<HTMLDivElement>(null);
+  const [origin, setOrigin] = useState("");
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
 
   const handlePrint = useReactToPrint({
     contentRef: componentRef,
@@ -38,8 +43,8 @@ export function ProformaView({ proforma, organization, companyAccounts }: Profor
   const isVatEnabled = organization.isVatEnabled;
   const subtotal = isVatEnabled ? (proforma.amount / (1 + organization.vatRate / 100)) : proforma.amount;
   const vatAmount = isVatEnabled ? (proforma.amount - subtotal) : 0;
-  
-  const qrUrl = `${window.location.origin}/proformas/verify/${proforma.id}`;
+
+  const qrUrl = origin ? `${origin}/proformas/verify/${proforma.id}` : `/proformas/verify/${proforma.id}`;
 
   return (
     <div className="flex flex-col gap-6">

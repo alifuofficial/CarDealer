@@ -2,26 +2,32 @@ import { NextRequest, NextResponse } from "next/server";
 import { readFile } from "fs/promises";
 import path from "path";
 import fs from "fs";
-import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { getOrganizationSecure } from "@/lib/actions/organization";
+import { getOrganizationSecure } from "@/lib/server/organization";
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ path: string[] }> }
 ) {
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    return new NextResponse("Unauthorized", { status: 401 });
+  const { path: pathSegments } = await params;
+  const fileName = path.basename(pathSegments[pathSegments.length - 1]);
+  const filePath = pathSegments.join("/");
+
+  // Only public branding assets (logos & favicons) can be loaded without authentication
+  const isPublicBranding =
+    pathSegments.length === 1 &&
+    (fileName.startsWith("logo-") || fileName.startsWith("favicon-"));
+
+  if (!isPublicBranding) {
+    const session = await getServerSession(authOptions);
+    if (!session) {
+      return new NextResponse("Unauthorized", { status: 401 });
+    }
   }
 
-  const { path: pathSegments } = await params;
-  const fileName = pathSegments[pathSegments.length - 1]; // Use the last segment as the filename
-  const filePath = pathSegments.join("/");
-  
   const org = await getOrganizationSecure();
-  
+
   let fileBuffer: Buffer;
   const mimeTypes: Record<string, string> = {
     ".png": "image/png",
@@ -34,6 +40,9 @@ export async function GET(
     ".ico": "image/x-icon",
   };
   const ext = path.extname(filePath).toLowerCase();
+  const cacheControl = isPublicBranding
+    ? "public, max-age=31536000, immutable"
+    : "private, max-age=3600";
 
   try {
     if (org?.isFtpEnabled && org.ftpHost) {
@@ -50,18 +59,17 @@ export async function GET(
 
         const remoteRoot = org.ftpRoot || "/";
         await client.ensureDir(remoteRoot);
-        
+
         const { PassThrough, Readable } = require("stream");
         const passThrough = new PassThrough();
-        
+
         // Start the download and ensure client closes after stream ends or fails
-        client.downloadTo(passThrough, fileName)
-          .finally(() => client.close());
+        client.downloadTo(passThrough, fileName).finally(() => client.close());
 
         return new NextResponse(Readable.toWeb(passThrough) as any, {
           headers: {
             "Content-Type": mimeTypes[ext] || "application/octet-stream",
-            "Cache-Control": "public, max-age=31536000, immutable",
+            "Cache-Control": cacheControl,
           },
         });
       } catch (err) {
@@ -70,11 +78,15 @@ export async function GET(
         throw err;
       }
     } else {
-      const UPLOADS_DIR = process.env.NODE_ENV === "production" ? "/data/uploads" : path.join(process.cwd(), "public", "uploads");
-      const fullPath = path.join(UPLOADS_DIR, filePath);
+      const UPLOADS_DIR =
+        process.env.NODE_ENV === "production"
+          ? "/data/uploads"
+          : path.join(process.cwd(), "public", "uploads");
+      const resolvedBase = path.resolve(UPLOADS_DIR);
+      const fullPath = path.resolve(resolvedBase, filePath);
 
-      // Security check
-      if (!fullPath.startsWith(UPLOADS_DIR)) {
+      // Security check: enforce directory boundary with path separator
+      if (!fullPath.startsWith(resolvedBase + path.sep)) {
         return new NextResponse("Forbidden", { status: 403 });
       }
 
@@ -84,13 +96,13 @@ export async function GET(
 
       fileBuffer = await readFile(fullPath);
     }
-    
+
     const contentType = mimeTypes[ext] || "application/octet-stream";
 
     return new NextResponse(fileBuffer as any, {
       headers: {
         "Content-Type": contentType,
-        "Cache-Control": "public, max-age=31536000, immutable",
+        "Cache-Control": cacheControl,
       },
     });
   } catch (error) {

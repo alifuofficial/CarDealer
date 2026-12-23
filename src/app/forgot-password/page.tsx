@@ -18,7 +18,6 @@ export default function ForgotPasswordPage() {
   const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [userId, setUserId] = useState("");
   const { organization } = useOrganization();
   const router = useRouter();
 
@@ -30,9 +29,8 @@ export default function ForgotPasswordPage() {
     try {
       const res = await requestOtp(identifier);
       if (res.success) {
-        if (res.userId) setUserId(res.userId);
         setStep(2);
-        toast.success("OTP sent successfully");
+        toast.success(res.message || "If an account exists, an OTP has been sent.");
       }
     } catch (err: any) {
       toast.error(err.message || "Failed to request OTP");
@@ -49,7 +47,7 @@ export default function ForgotPasswordPage() {
 
     setIsLoading(true);
     try {
-      const res = await verifyOtpAndResetPassword(userId, otp, newPassword);
+      const res = await verifyOtpAndResetPassword(identifier, otp, newPassword);
       if (res.success) {
         setStep(3);
         toast.success("Password reset successfully!");

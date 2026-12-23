@@ -4,8 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { getOrganizationSecure } from "@/lib/server/organization";
 import { uploadFile } from "@/lib/storage";
-import path from "path";
 import { z } from "zod";
 
 // More lenient URL regex or just string validation to avoid strict URL constructor issues
@@ -233,13 +233,4 @@ export async function getOrganization() {
     ftpPassword: org.ftpPassword ? "••••••••" : "",
     smsApiKey: org.smsApiKey ? "••••••••" : "",
   };
-}
-
-/**
- * Server-side only function to get the actual secrets
- */
-export async function getOrganizationSecure() {
-  return await prisma.organization.findUnique({
-    where: { id: "singleton" },
-  });
 }
