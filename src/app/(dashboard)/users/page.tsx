@@ -37,6 +37,14 @@ import {
 
 async function getUsers() {
   return await prisma.user.findMany({
+    include: {
+      _count: {
+        select: {
+          customers: true,
+          createdProformas: true,
+        },
+      },
+    },
     orderBy: {
       createdAt: "desc",
     },

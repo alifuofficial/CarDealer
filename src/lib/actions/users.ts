@@ -106,21 +106,69 @@ export async function updateUser(id: string, formData: FormData) {
   return { success: true };
 }
 
-export async function deleteUser(id: string) {
+export async function deleteUser(id: string): Promise<
+  | { success: true; reassignedCustomers: number; reassignedProformas: number }
+  | { error: string }
+> {
   const session = await getServerSession(authOptions);
   if (!session || (session.user as any).role !== "ADMIN") {
-    throw new Error("Unauthorized");
+    return { error: "Unauthorized" };
   }
+
+  const currentAdminId = (session.user as any).id;
 
   // Prevent self-deletion
-  if ((session.user as any).id === id) {
-    throw new Error("You cannot delete your own account");
+  if (currentAdminId === id) {
+    return { error: "You cannot delete your own account." };
   }
 
-  await prisma.user.delete({
-    where: { id },
-  });
+  try {
+    const targetUser = await prisma.user.findUnique({
+      where: { id },
+      select: { id: true },
+    });
 
-  revalidatePath("/users");
-  return { success: true };
+    if (!targetUser) {
+      return { error: "User not found." };
+    }
+
+    const { reassignedCustomers, reassignedProformas } = await prisma.$transaction(async (tx) => {
+      const customersResult = await tx.customer.updateMany({
+        where: { createdById: id },
+        data: { createdById: currentAdminId },
+      });
+
+      const proformasResult = await tx.proforma.updateMany({
+        where: { createdById: id },
+        data: { createdById: currentAdminId },
+      });
+
+      await tx.otp.deleteMany({
+        where: { userId: id },
+      });
+
+      await tx.user.delete({
+        where: { id },
+      });
+
+      return {
+        reassignedCustomers: customersResult.count,
+        reassignedProformas: proformasResult.count,
+      };
+    });
+
+    revalidatePath("/users");
+    revalidatePath("/customers");
+    revalidatePath("/proformas");
+    revalidatePath("/dashboard");
+
+    return {
+      success: true,
+      reassignedCustomers,
+      reassignedProformas,
+    };
+  } catch (error) {
+    console.error("Delete user error:", error);
+    return { error: "Failed to delete user. Please try again." };
+  }
 }

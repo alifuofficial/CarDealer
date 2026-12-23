@@ -73,6 +73,8 @@ export function UserActions({ user }: UserActionsProps) {
   const [canCreateCustomer, setCanCreateCustomer] = useState(user.canCreateCustomer ?? true);
 
   const isSelf = (session?.user as any)?.id === user.id;
+  const customerCount = user._count?.customers ?? 0;
+  const proformaCount = user._count?.createdProformas ?? 0;
 
   async function handleDelete() {
     if (isSelf) {
@@ -81,8 +83,19 @@ export function UserActions({ user }: UserActionsProps) {
     }
     setIsDeleting(true);
     try {
-      await deleteUser(user.id);
-      toast.success("User deleted successfully");
+      const res = await deleteUser(user.id);
+      if ("error" in res) {
+        toast.error(res.error);
+        return;
+      }
+      const totalReassigned = res.reassignedCustomers + res.reassignedProformas;
+      if (totalReassigned > 0) {
+        toast.success(
+          `User deleted. Reassigned ${res.reassignedCustomers} customer(s) and ${res.reassignedProformas} proforma(s) to your account.`
+        );
+      } else {
+        toast.success("User deleted successfully");
+      }
       setIsDeleteOpen(false);
       router.refresh();
     } catch (error: any) {
@@ -387,6 +400,13 @@ export function UserActions({ user }: UserActionsProps) {
               Are you sure you want to delete <strong>{user.name}</strong>? This user will lose all system access immediately.
             </DialogDescription>
           </DialogHeader>
+          {(customerCount > 0 || proformaCount > 0) && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800">
+              This user has <strong>{customerCount}</strong> customer(s) and{" "}
+              <strong>{proformaCount}</strong> proforma(s). All records will be preserved and
+              reassigned to your account before removing this user.
+            </div>
+          )}
           <DialogFooter className="pt-4 flex gap-2">
             <Button variant="outline" onClick={() => setIsDeleteOpen(false)} className="flex-1 font-bold">Cancel</Button>
             <Button 
