@@ -24,7 +24,7 @@ RUN npx prisma generate
 # Uncomment the following line in case you want to disable telemetry during the build.
 # ENV NEXT_TELEMETRY_DISABLED 1
 ENV DATABASE_URL="file:./dev.db"
-RUN npx prisma db push --accept-data-loss
+RUN npx prisma db push --skip-generate
 RUN npx tsc prisma/seed.ts --esModuleInterop --module CommonJS --skipLibCheck
 
 RUN npm run build
