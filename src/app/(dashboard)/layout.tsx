@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { DashboardSidebar } from "@/components/dashboard-sidebar";
 import { DashboardNavbar } from "@/components/dashboard-navbar";
+import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 
 export default function DashboardLayout({
   children,
@@ -29,10 +30,11 @@ export default function DashboardLayout({
     <SidebarProvider>
       <div className="flex min-h-screen w-full bg-slate-50/50">
         <DashboardSidebar />
-        <SidebarInset className="flex flex-col">
+        <SidebarInset className="flex flex-col min-w-0">
           <DashboardNavbar />
-          <main className="flex-1 p-4 md:p-8">{children}</main>
+          <main className="flex-1 p-3 pb-24 sm:p-4 sm:pb-24 md:p-8 md:pb-8">{children}</main>
         </SidebarInset>
+        <MobileBottomNav />
       </div>
     </SidebarProvider>
   );

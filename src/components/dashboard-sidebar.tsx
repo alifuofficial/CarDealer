@@ -140,7 +140,7 @@ const NAV_GROUPS: NavGroup[] = [
 
 export function DashboardSidebar() {
   const { data: session } = useSession();
-  const { state } = useSidebar();
+  const { state, isMobile, setOpenMobile } = useSidebar();
   const { organization } = useOrganization();
   const pathname = usePathname();
 
@@ -173,6 +173,9 @@ export function DashboardSidebar() {
         {/* Brand */}
         <Link
           href="/dashboard"
+          onClick={() => {
+            if (isMobile) setOpenMobile(false);
+          }}
           className={cn(
             "flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition-colors hover:bg-slate-50",
             isCollapsed && "justify-center px-0"
@@ -240,7 +243,12 @@ export function DashboardSidebar() {
                     <SidebarMenuItem key={item.href}>
                       <SidebarMenuButton
                         render={
-                          <Link href={item.href}>
+                          <Link
+                            href={item.href}
+                            onClick={() => {
+                              if (isMobile) setOpenMobile(false);
+                            }}
+                          >
                             <item.icon className="h-4 w-4 shrink-0" />
                             {!isCollapsed && (
                               <span className="text-xs font-semibold truncate">

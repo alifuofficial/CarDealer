@@ -25,8 +25,11 @@ export function DashboardNavbar() {
 
   return (
     <header className="sticky top-0 z-30 flex h-14 w-full items-center justify-between border-b bg-white px-4 md:px-6">
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3 min-w-0">
         <SidebarTrigger />
+        <span className="md:hidden truncate max-w-[160px] text-xs font-black uppercase tracking-tight text-slate-900">
+          {organization?.siteTitle || "CarDealer"}
+        </span>
         <div className="hidden items-center gap-2 md:flex border-l pl-4">
           <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
             Access:
@@ -56,7 +59,7 @@ export function DashboardNavbar() {
                     {session?.user?.name?.charAt(0) || "U"}
                   </AvatarFallback>
                 </Avatar>
-                <span className="text-xs font-bold text-slate-900">
+                <span className="hidden sm:inline text-xs font-bold text-slate-900">
                   {session?.user?.name}
                 </span>
               </button>

@@ -82,9 +82,9 @@ export function AdminDashboard({ stats }: AdminDashboardProps) {
   return (
     <div className="max-w-7xl mx-auto space-y-4 pb-8">
       {/* High Density Header */}
-      <div className="flex items-center justify-between bg-white p-3 px-5 rounded-2xl border shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white p-3.5 sm:p-3 px-4 sm:px-5 rounded-2xl border shadow-sm">
         <div className="flex items-center gap-3">
-          <div className="h-8 w-8 bg-slate-900 rounded-lg flex items-center justify-center text-white">
+          <div className="h-8 w-8 bg-slate-900 rounded-lg flex items-center justify-center text-white shrink-0">
             <LayoutDashboard className="h-4 w-4" />
           </div>
           <div>
@@ -92,7 +92,7 @@ export function AdminDashboard({ stats }: AdminDashboardProps) {
             <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">System Status: Nominal</p>
           </div>
         </div>
-        <div className="flex items-center gap-4 text-right">
+        <div className="flex items-center gap-4 sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
           <div className="flex flex-col">
             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tight">Ethiopia</span>
             <span className="text-xs font-bold text-slate-900">{formatByPreference(new Date(), "ETHIOPIAN")}</span>

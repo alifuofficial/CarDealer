@@ -102,7 +102,61 @@ export default async function CustomersPage({
         />
       </div>
 
-      <Card className="border-none shadow-sm overflow-hidden">
+      {/* Mobile Card List */}
+      <div className="md:hidden space-y-3">
+        {customers.length === 0 ? (
+          <Card className="border-none shadow-sm">
+            <CardContent className="py-12 text-center text-sm text-muted-foreground">
+              No customers found.
+            </CardContent>
+          </Card>
+        ) : (
+          customers.map((customer) => (
+            <Card key={customer.id} className="border shadow-sm">
+              <CardContent className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-bold text-slate-900 text-sm truncate">
+                      {customer.name.split(" - ")[0]}
+                    </p>
+                    <p className="text-[11px] italic text-slate-400 font-medium mt-0.5">
+                      Added by {customer.createdBy.name}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        "text-[10px] font-bold uppercase px-1.5 py-0",
+                        customer.type === "BUSINESS" && "bg-slate-100"
+                      )}
+                    >
+                      {customer.type}
+                    </Badge>
+                    <CustomerActions customer={customer} />
+                  </div>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+                  <a
+                    href={`tel:+${customer.phone}`}
+                    className="inline-flex items-center gap-1.5 font-mono font-bold text-blue-600 active:opacity-70"
+                  >
+                    <Phone className="h-3.5 w-3.5" />
+                    +{customer.phone}
+                  </a>
+                  <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 font-medium">
+                    <Calendar className="h-3 w-3" />
+                    {new Date(customer.createdAt).toLocaleDateString()}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <Card className="hidden md:block border-none shadow-sm overflow-hidden">
         <CardContent className="p-0">
           <Table>
             <TableHeader className="bg-slate-50/50">
@@ -164,7 +218,7 @@ export default async function CustomersPage({
       </Card>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs font-medium text-slate-500 uppercase tracking-widest">
             Page {page} of {totalPages}
           </p>

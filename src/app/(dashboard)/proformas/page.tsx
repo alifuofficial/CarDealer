@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { Search, Filter } from "lucide-react";
+import { Search, Filter, Phone } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CreateProformaDialog } from "./create-proforma-dialog";
@@ -85,12 +85,12 @@ export default async function ProformasPage(props: { searchParams: Promise<{ sta
       </div>
 
       <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-1 bg-slate-100/50 p-1 rounded-xl w-fit border">
+        <div className="flex items-center gap-1 bg-slate-100/50 p-1 rounded-xl max-w-full w-fit overflow-x-auto border">
           {tabs.map((tab) => (
             <Link
               key={tab.value}
               href={`/proformas?status=${tab.value}`}
-              className={`px-4 py-1.5 text-[11px] font-black uppercase tracking-wider rounded-lg transition-all ${
+              className={`px-3 sm:px-4 py-1.5 text-[11px] font-black uppercase tracking-wider rounded-lg transition-all whitespace-nowrap shrink-0 ${
                 currentStatus === tab.value
                   ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200"
                   : "text-slate-500 hover:text-slate-700"
@@ -127,7 +127,85 @@ export default async function ProformasPage(props: { searchParams: Promise<{ sta
         </div>
       </div>
 
-      <div className="rounded-xl border bg-white shadow-sm overflow-hidden">
+      {/* Mobile Card List */}
+      <div className="md:hidden space-y-3">
+        {filteredProformas.length === 0 ? (
+          <div className="rounded-xl border bg-white p-10 text-center text-sm text-slate-400 font-medium shadow-sm">
+            No proformas found for this category.
+          </div>
+        ) : (
+          filteredProformas.map((pf) => (
+            <div key={pf.id} className="rounded-xl border bg-white p-4 shadow-sm space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="font-black text-slate-900 text-sm truncate">
+                    {pf.number}
+                  </span>
+                  <Badge
+                    variant="secondary"
+                    className={cn(
+                      "rounded-sm px-2 text-[9px] font-bold uppercase shrink-0",
+                      pf.status === "PAID" && "bg-emerald-50 text-emerald-700 border-emerald-100",
+                      pf.status === "UNDER_REVIEW" && "bg-amber-50 text-amber-700 border-amber-100",
+                      pf.status === "REJECTED" && "bg-red-50 text-red-700 border-red-100",
+                      (pf.status === "DRAFT" || pf.status === "SENT") && "bg-slate-100 text-slate-700 border-slate-200"
+                    )}
+                  >
+                    {pf.status}
+                  </Badge>
+                </div>
+                <ProformaActions
+                  proforma={pf}
+                  banks={banks}
+                  companyAccounts={companyAccounts}
+                  vatSettings={vatSettings}
+                  canManage={canManage}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <p className="font-bold text-slate-900 text-sm">
+                  {pf.customer.name.split(" - ")[0]}
+                </p>
+                <a
+                  href={`tel:+${pf.customer.phone}`}
+                  className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-blue-600 active:opacity-70"
+                >
+                  <Phone className="h-3 w-3" />+{pf.customer.phone}
+                </a>
+                <p className="text-xs font-medium text-slate-600 pt-0.5">
+                  {pf.carUnit.model.name}{" "}
+                  <span className="text-[10px] font-mono text-slate-400 uppercase">
+                    ({pf.carUnit.chassisNumber})
+                  </span>
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                <span className="font-black text-slate-900 text-sm">
+                  ETB {pf.amount.toLocaleString()}
+                </span>
+                {pf.expiryDate ? (
+                  <span
+                    className={`text-[10px] font-bold uppercase ${
+                      new Date() > new Date(pf.expiryDate) ? "text-red-500" : "text-slate-400"
+                    }`}
+                  >
+                    Exp: {formatByPreference(new Date(pf.expiryDate), calendarType)}
+                  </span>
+                ) : (
+                  <span className="text-[10px] text-slate-300 font-bold uppercase">
+                    No Limit
+                  </span>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden md:block rounded-xl border bg-white shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>

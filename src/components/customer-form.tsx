@@ -131,7 +131,7 @@ export function CustomerForm({
           Customer Name
         </Label>
         <div className="relative">
-          <User className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+          <User className="absolute left-3 top-4 sm:top-3 h-4 w-4 text-slate-400" />
           <Input
             ref={nameInputRef}
             id="customer-name"
@@ -139,7 +139,7 @@ export function CustomerForm({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. Abdi Mohammed or Soreti PLC"
-            className="h-10 pl-9 font-medium"
+            className="h-12 sm:h-10 pl-9 text-base sm:text-sm font-medium"
             disabled={isSubmitting}
             autoFocus
             required
@@ -168,13 +168,13 @@ export function CustomerForm({
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="0911 234 567 or 07..."
-            className="h-10 rounded-l-none font-medium"
+            className="h-12 sm:h-10 rounded-l-none text-base sm:text-sm font-medium"
             disabled={isSubmitting}
             required
           />
         </div>
         {phone.trim().length > 0 && (
-          <div className="flex items-center justify-between text-[11px] font-medium pt-0.5">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-medium pt-0.5">
             <span className="text-slate-500">
               Saved as:{" "}
               <span className="font-mono font-bold text-slate-800">
@@ -205,7 +205,7 @@ export function CustomerForm({
             disabled={isSubmitting}
             onClick={() => setType("INDIVIDUAL")}
             className={cn(
-              "flex items-center gap-2.5 rounded-xl border p-3 text-left transition-all",
+              "flex items-center gap-2.5 rounded-xl border p-3.5 sm:p-3 text-left transition-all",
               type === "INDIVIDUAL"
                 ? "border-blue-600 bg-blue-50/70 text-blue-700 ring-1 ring-blue-600/20"
                 : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
@@ -232,7 +232,7 @@ export function CustomerForm({
             disabled={isSubmitting}
             onClick={() => setType("BUSINESS")}
             className={cn(
-              "flex items-center gap-2.5 rounded-xl border p-3 text-left transition-all",
+              "flex items-center gap-2.5 rounded-xl border p-3.5 sm:p-3 text-left transition-all",
               type === "BUSINESS"
                 ? "border-blue-600 bg-blue-50/70 text-blue-700 ring-1 ring-blue-600/20"
                 : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
@@ -261,7 +261,7 @@ export function CustomerForm({
         <Button
           type="submit"
           disabled={isSubmitting}
-          className="h-10 flex-1 bg-blue-600 text-xs font-bold uppercase tracking-wider text-white hover:bg-blue-700 shadow-sm"
+          className="h-12 sm:h-10 flex-1 bg-blue-600 text-xs font-bold uppercase tracking-wider text-white hover:bg-blue-700 shadow-sm"
         >
           {isSubmitting && submitMode === "done" ? (
             <>
@@ -279,7 +279,7 @@ export function CustomerForm({
             variant="outline"
             disabled={isSubmitting}
             onClick={() => void submitWithMode("another")}
-            className="h-10 flex-1 border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-50"
+            className="h-12 sm:h-10 flex-1 border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-50"
           >
             {isSubmitting && submitMode === "another" ? (
               <>

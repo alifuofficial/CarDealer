@@ -64,7 +64,7 @@ export function SellerDashboard({ stats }: SellerDashboardProps) {
       </div>
 
       {/* KPI Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[
           { 
             label: "Total Sales Volume", 
@@ -100,11 +100,11 @@ export function SellerDashboard({ stats }: SellerDashboardProps) {
           },
         ].map((kpi, i) => (
           <Card key={i} className="border-none shadow-sm bg-white overflow-hidden group">
-            <CardContent className="p-5">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-1">{kpi.label}</p>
-                  <h3 className="text-xl font-black text-slate-900 tracking-tighter">{kpi.value}</h3>
+            <CardContent className="p-4 sm:p-5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-1 truncate">{kpi.label}</p>
+                  <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tighter break-words">{kpi.value}</h3>
                   <p className="text-[9px] font-bold text-slate-400 uppercase mt-2 flex items-center gap-1.5">
                     <span className={cn("h-1 w-1 rounded-full", kpi.bg.replace("bg-", "bg-"))} />
                     {kpi.sub}
@@ -133,7 +133,7 @@ export function SellerDashboard({ stats }: SellerDashboardProps) {
               <div className="p-12 text-center text-slate-400 italic text-xs">No recent activity recorded.</div>
             ) : (
               stats.recentMyProformas.map((p) => (
-                <div key={p.id} className="p-4 px-6 hover:bg-slate-50 transition-colors flex items-center justify-between">
+                <div key={p.id} className="p-3.5 sm:p-4 sm:px-6 hover:bg-slate-50 transition-colors flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-4">
                     <div className={cn(
                       "h-10 w-10 rounded-xl flex items-center justify-center shrink-0",
