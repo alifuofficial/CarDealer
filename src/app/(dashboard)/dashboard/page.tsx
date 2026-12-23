@@ -104,6 +104,160 @@ async function getAdminStats() {
     { name: "Sold", value: statusCounts.find(s => s.status === "SOLD")?._count.status || 0, color: "#f43f5e" },
   ];
 
+  // Daily customer onboarding by user (last 30 days in Africa/Addis_Ababa, UTC+3)
+  const dateKeyFormatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Addis_Ababa",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const dateLabelFormatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Africa/Addis_Ababa",
+    month: "short",
+    day: "numeric",
+  });
+
+  const now = new Date();
+  const days: { date: string; label: string }[] = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(now.getTime() - i * 86400000);
+    days.push({
+      date: dateKeyFormatter.format(d),
+      label: dateLabelFormatter.format(d),
+    });
+  }
+
+  const todayKey = days[days.length - 1].date;
+  const last7Keys = new Set(days.slice(-7).map((d) => d.date));
+  const last14Keys = new Set(days.slice(-14).map((d) => d.date));
+  const last30Keys = new Set(days.map((d) => d.date));
+
+  const thirtyOneDaysAgo = new Date(now.getTime() - 31 * 86400000);
+  const recentOnboardingCustomers = await prisma.customer.findMany({
+    where: { createdAt: { gte: thirtyOneDaysAgo } },
+    select: {
+      createdAt: true,
+      createdById: true,
+      createdBy: { select: { id: true, name: true, role: true } },
+    },
+  });
+
+  const userStatsMap = new Map<
+    string,
+    {
+      id: string;
+      name: string;
+      role: string;
+      todayCount: number;
+      last7Count: number;
+      last14Count: number;
+      last30Count: number;
+      byDay: Map<string, number>;
+    }
+  >();
+
+  for (const c of recentOnboardingCustomers) {
+    const key = dateKeyFormatter.format(new Date(c.createdAt));
+    if (!last30Keys.has(key)) continue;
+
+    const uid = c.createdById;
+    if (!userStatsMap.has(uid)) {
+      userStatsMap.set(uid, {
+        id: uid,
+        name: c.createdBy?.name || "Unknown",
+        role: c.createdBy?.role || "USER",
+        todayCount: 0,
+        last7Count: 0,
+        last14Count: 0,
+        last30Count: 0,
+        byDay: new Map(),
+      });
+    }
+
+    const entry = userStatsMap.get(uid)!;
+    entry.last30Count += 1;
+    if (last14Keys.has(key)) entry.last14Count += 1;
+    if (last7Keys.has(key)) entry.last7Count += 1;
+    if (key === todayKey) entry.todayCount += 1;
+    entry.byDay.set(key, (entry.byDay.get(key) || 0) + 1);
+  }
+
+  const palette = [
+    "#2563eb",
+    "#10b981",
+    "#f59e0b",
+    "#8b5cf6",
+    "#f43f5e",
+    "#06b6d4",
+    "#ec4899",
+    "#84cc16",
+  ];
+
+  const sortedUsers = Array.from(userStatsMap.values()).sort(
+    (a, b) =>
+      b.last30Count - a.last30Count ||
+      b.todayCount - a.todayCount ||
+      a.name.localeCompare(b.name)
+  );
+
+  const topUsers = sortedUsers.slice(0, 8);
+  const overflowUsers = sortedUsers.slice(8);
+
+  const onboardingUsers = topUsers.map((u, idx) => ({
+    id: u.id,
+    name: u.name,
+    role: u.role,
+    color: palette[idx % palette.length],
+    todayCount: u.todayCount,
+    last7Count: u.last7Count,
+    last14Count: u.last14Count,
+    last30Count: u.last30Count,
+  }));
+
+  const othersByDay = new Map<string, number>();
+  if (overflowUsers.length > 0) {
+    let todayCount = 0;
+    let last7Count = 0;
+    let last14Count = 0;
+    let last30Count = 0;
+    for (const u of overflowUsers) {
+      todayCount += u.todayCount;
+      last7Count += u.last7Count;
+      last14Count += u.last14Count;
+      last30Count += u.last30Count;
+      for (const [dayKey, count] of u.byDay.entries()) {
+        othersByDay.set(dayKey, (othersByDay.get(dayKey) || 0) + count);
+      }
+    }
+    onboardingUsers.push({
+      id: "others",
+      name: "Others",
+      role: "TEAM",
+      color: "#94a3b8",
+      todayCount,
+      last7Count,
+      last14Count,
+      last30Count,
+    });
+  }
+
+  const dailyOnboarding = days.map(({ date, label }) => {
+    const row: Record<string, string | number> = { date, label, total: 0 };
+    let total = 0;
+    for (const u of topUsers) {
+      const count = u.byDay.get(date) || 0;
+      row[u.id] = count;
+      total += count;
+    }
+    if (overflowUsers.length > 0) {
+      const count = othersByDay.get(date) || 0;
+      row.others = count;
+      total += count;
+    }
+    row.total = total;
+    return row as { date: string; label: string; total: number; [key: string]: string | number };
+  });
+
   return {
     totalCars,
     availableCars,
@@ -113,6 +267,8 @@ async function getAdminStats() {
     recentCustomers,
     chartData,
     statusDistribution,
+    dailyOnboarding,
+    onboardingUsers,
     smsStats: {
       success: smsStats.find((s) => s.status === "success")?._count.status || 0,
       error: smsStats.find((s) => s.status === "error")?._count.status || 0,

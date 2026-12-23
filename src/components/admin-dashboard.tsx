@@ -1,7 +1,13 @@
 "use client";
 
-import React from "react";
-import { InventoryChart, StatusDistributionChart } from "./dashboard-charts";
+import React, { useState } from "react";
+import {
+  InventoryChart,
+  StatusDistributionChart,
+  DailyCustomerOnboardingChart,
+  type DailyOnboardingRow,
+  type OnboardingUser,
+} from "./dashboard-charts";
 import Link from "next/link";
 import { Package, CheckCircle, Users, User, Calendar, AlertCircle, LayoutDashboard, ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -21,6 +27,8 @@ type AdminDashboardProps = {
     recentCustomers: Customer[];
     chartData: any[];
     statusDistribution: any[];
+    dailyOnboarding: DailyOnboardingRow[];
+    onboardingUsers: OnboardingUser[];
     smsStats: {
       success: number;
       error: number;
@@ -29,7 +37,47 @@ type AdminDashboardProps = {
 };
 
 export function AdminDashboard({ stats }: AdminDashboardProps) {
-  const { totalCars, availableCars, totalCustomers, totalUsers, recentCars, recentCustomers, smsStats } = stats;
+  const {
+    totalCars,
+    availableCars,
+    totalCustomers,
+    totalUsers,
+    recentCars,
+    recentCustomers,
+    smsStats,
+    dailyOnboarding,
+    onboardingUsers,
+  } = stats;
+
+  const [range, setRange] = useState<"7d" | "14d" | "30d">("7d");
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+
+  const rangeDays = range === "7d" ? 7 : range === "14d" ? 14 : 30;
+  const slicedOnboarding = dailyOnboarding.slice(-rangeDays);
+
+  const getUserRangeCount = (u: OnboardingUser) =>
+    range === "7d" ? u.last7Count : range === "14d" ? u.last14Count : u.last30Count;
+
+  const leaderboardUsers = onboardingUsers
+    .map((u) => ({ ...u, rangeCount: getUserRangeCount(u) }))
+    .sort(
+      (a, b) =>
+        b.rangeCount - a.rangeCount ||
+        b.todayCount - a.todayCount ||
+        a.name.localeCompare(b.name)
+    );
+
+  const maxRangeCount = Math.max(1, ...leaderboardUsers.map((u) => u.rangeCount));
+  const totalInRange = slicedOnboarding.reduce((sum, row) => {
+    if (selectedUserId) return sum + Number(row[selectedUserId] || 0);
+    return sum + row.total;
+  }, 0);
+  const todayRow = dailyOnboarding[dailyOnboarding.length - 1];
+  const totalToday = todayRow
+    ? selectedUserId
+      ? Number(todayRow[selectedUserId] || 0)
+      : todayRow.total
+    : 0;
 
   return (
     <div className="max-w-7xl mx-auto space-y-4 pb-8">
@@ -138,6 +186,163 @@ export function AdminDashboard({ stats }: AdminDashboardProps) {
               </div>
             ))}
           </div>
+        </div>
+      </div>
+
+      {/* Daily Customer Onboarding by User */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 bg-white border rounded-[2rem] p-6 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <div>
+              <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-900">
+                Daily Customer Onboarding by User
+              </h3>
+              <p className="text-[10px] font-bold text-slate-400 mt-1">
+                {totalInRange.toLocaleString()} onboarded in last {rangeDays} days ·{" "}
+                <span className="text-slate-700">{totalToday.toLocaleString()} today</span>
+              </p>
+            </div>
+            <div className="flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl w-fit border">
+              {(["7d", "14d", "30d"] as const).map((opt) => (
+                <button
+                  key={opt}
+                  type="button"
+                  onClick={() => setRange(opt)}
+                  className={cn(
+                    "px-2.5 py-1 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all",
+                    range === opt
+                      ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200"
+                      : "text-slate-500 hover:text-slate-800"
+                  )}
+                >
+                  {opt.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {onboardingUsers.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 mb-4">
+              <button
+                type="button"
+                onClick={() => setSelectedUserId(null)}
+                className={cn(
+                  "px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider border transition-all",
+                  selectedUserId === null
+                    ? "bg-slate-900 text-white border-slate-900"
+                    : "bg-white text-slate-500 border-slate-200 hover:border-slate-300"
+                )}
+              >
+                All Users
+              </button>
+              {onboardingUsers.map((user) => {
+                const isActive = selectedUserId === user.id;
+                return (
+                  <button
+                    key={user.id}
+                    type="button"
+                    onClick={() =>
+                      setSelectedUserId((prev) => (prev === user.id ? null : user.id))
+                    }
+                    className={cn(
+                      "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[9px] font-bold border transition-all",
+                      isActive
+                        ? "bg-slate-900 text-white border-slate-900"
+                        : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                    )}
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full shrink-0"
+                      style={{ backgroundColor: user.color }}
+                    />
+                    <span>{user.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="h-64">
+            <DailyCustomerOnboardingChart
+              data={slicedOnboarding}
+              users={onboardingUsers}
+              selectedUserId={selectedUserId}
+            />
+          </div>
+        </div>
+
+        <div className="bg-white border rounded-[2rem] p-6 shadow-sm flex flex-col">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-900">
+              Onboarding Leaderboard
+            </h3>
+            <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">
+              {range.toUpperCase()}
+            </span>
+          </div>
+
+          {leaderboardUsers.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-center py-8">
+              <Users className="h-8 w-8 text-slate-200 mb-2" />
+              <p className="text-xs font-bold text-slate-500">No onboarding activity yet</p>
+              <p className="text-[10px] text-slate-400 mt-1">
+                New customers added in the last 30 days will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3 flex-1 overflow-y-auto pr-1">
+              {leaderboardUsers.map((user) => {
+                const isSelected = selectedUserId === user.id;
+                const widthPct = Math.round((user.rangeCount / maxRangeCount) * 100);
+                return (
+                  <button
+                    key={user.id}
+                    type="button"
+                    onClick={() =>
+                      setSelectedUserId((prev) => (prev === user.id ? null : user.id))
+                    }
+                    className={cn(
+                      "w-full text-left p-2.5 rounded-xl border transition-all",
+                      isSelected
+                        ? "border-slate-900 bg-slate-50 shadow-sm"
+                        : "border-slate-100 hover:border-slate-200 hover:bg-slate-50/50"
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: user.color }}
+                        />
+                        <span className="text-xs font-bold text-slate-900 truncate">
+                          {user.name}
+                        </span>
+                        <span className="text-[8px] font-black uppercase tracking-wider text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+                          {user.role}
+                        </span>
+                      </div>
+                      <span className="text-xs font-black text-slate-900 tabular-nums shrink-0">
+                        {user.rangeCount}
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden mb-1">
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{
+                          width: `${user.rangeCount === 0 ? 0 : Math.max(4, widthPct)}%`,
+                          backgroundColor: user.color,
+                        }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[9px] font-bold text-slate-400 uppercase tracking-wider">
+                      <span>Today: {user.todayCount}</span>
+                      <span>{rangeDays}D Total</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
